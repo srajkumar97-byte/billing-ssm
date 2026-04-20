@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="VoltRide E-Bike Billing Portal — Staff & Owner access only">
+    <title>VoltRide — E-Bike Billing Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+    <!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-bg-effects">
+            <div class="orb orb-1"></div>
+            <div class="orb orb-2"></div>
+            <div class="orb orb-3"></div>
+        </div>
+        <div class="login-card" id="loginCard">
+            <div class="login-logo">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="logo-icon">
+                    <circle cx="24" cy="24" r="22" stroke="url(#grad1)" stroke-width="2.5"/>
+                    <path d="M14 30 L22 18 L20 24 L28 24 L20 36 L22 30 Z" fill="url(#grad1)"/>
+                    <defs><linearGradient id="grad1" x1="0" y1="0" x2="48" y2="48"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+                </svg>
+                <h1>VoltRide</h1>
+                <p class="login-subtitle">E-Bike Billing Portal</p>
+            </div>
+            <form id="loginForm" autocomplete="off">
+                <div class="input-group">
+                    <label for="loginPhone">Phone Number</label>
+                    <input type="tel" id="loginPhone" placeholder="Enter phone number" required>
+                </div>
+                <div class="input-group">
+                    <label for="loginPassword">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="loginPassword" placeholder="Enter password" required>
+                        <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="loginError" class="login-error" hidden>Invalid credentials. Please try again.</div>
+                <button type="submit" class="btn-login" id="btnLogin">
+                    <span>Sign In</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </button>
+            </form>
+            <div class="login-footer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                <span>Authorized personnel only</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MAIN APP ═══════════════ -->
+    <div id="app" class="app" hidden>
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="sidebar-logo">
+                    <circle cx="24" cy="24" r="22" stroke="url(#grad2)" stroke-width="2.5"/>
+                    <path d="M14 30 L22 18 L20 24 L28 24 L20 36 L22 30 Z" fill="url(#grad2)"/>
+                    <defs><linearGradient id="grad2" x1="0" y1="0" x2="48" y2="48"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+                </svg>
+                <div>
+                    <h2>VoltRide</h2>
+                    <span class="sidebar-tagline" id="shopNameTag">Billing Portal</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-page="dashboard" id="navDashboard">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    <span>Dashboard</span>
+                </button>
+                <button class="nav-item" data-page="newBill" id="navNewBill">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>New Bill</span>
+                </button>
+                <button class="nav-item" data-page="bills" id="navBills">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    <span>All Bills</span>
+                </button>
+                <button class="nav-item" data-page="customers" id="navCustomers">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    <span>Customers</span>
+                </button>
+                <button class="nav-item owner-only" data-page="inventory" id="navInventory">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    <span>Inventory</span>
+                </button>
+                <button class="nav-item" data-page="expenses" id="navExpenses">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    <span>Expenses</span>
+                </button>
+                <button class="nav-item owner-only" data-page="revenue" id="navRevenue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                    <span>Revenue &amp; P/L</span>
+                </button>
+                <button class="nav-item owner-only" data-page="settings" id="navSettings">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                    <span>Settings</span>
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-badge" id="userBadge">
+                    <div class="user-avatar" id="userAvatar">O</div>
+                    <div class="user-info">
+                        <span class="user-name" id="userName">Owner</span>
+                        <span class="user-role" id="userRole">Owner</span>
+                    </div>
+                </div>
+                <button class="btn-logout" id="btnLogout" title="Sign out">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <header class="topbar">
+                <button class="menu-toggle" id="menuToggle">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                <div class="topbar-actions">
+                    <span class="sync-status" id="syncStatus" title="Sync status"></span>
+                    <span class="clock" id="clock"></span>
+                </div>
+            </header>
+
+            <div class="page-container">
+
+                <!-- ══════ DASHBOARD ══════ -->
+                <section id="pageDashboard" class="page active">
+                    <div class="stats-grid" id="dashboardStats">
+                        <!-- filled by JS -->
+                    </div>
+                    <div class="dashboard-grid">
+                        <div class="card recent-bills-card">
+                            <div class="card-header"><h3>Recent Bills</h3><button class="btn-sm" onclick="navigateTo('bills')">View All</button></div>
+                            <div class="card-body"><div id="recentBillsList" class="table-wrapper"><p class="empty-state">No bills yet.</p></div></div>
+                        </div>
+                        <div class="card activity-card">
+                            <div class="card-header"><h3>Quick Actions</h3></div>
+                            <div class="card-body quick-actions">
+                                <button class="quick-action-btn" onclick="navigateTo('newBill')">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg><span>New Bill</span>
+                                </button>
+                                <button class="quick-action-btn" onclick="navigateTo('customers')">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg><span>Add Customer</span>
+                                </button>
+                                <button class="quick-action-btn" onclick="navigateTo('expenses')">
+                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Add Expense</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══════ NEW BILL ══════ -->
+                <section id="pageNewBill" class="page">
+                    <div class="card bill-form-card">
+                        <div class="card-header"><h3>Create New Bill</h3></div>
+                        <div class="card-body">
+                            <form id="billForm" autocomplete="off">
+                                <div class="form-row form-row-3">
+                                    <div class="input-group">
+                                        <label for="billCustomer">Customer *</label>
+                                        <select id="billCustomer" required><option value="">Select customer</option></select>
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="billVehicleName">Vehicle Name</label>
+                                        <input type="text" id="billVehicleName" placeholder="Auto-filled or manual">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="billChassisNo">Chassis Number</label>
+                                        <input type="text" id="billChassisNo" placeholder="Auto-filled or manual">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="input-group">
+                                        <label for="billDate">Date *</label>
+                                        <input type="date" id="billDate" required>
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="billCostPrice">Total Cost Price (₹)</label>
+                                        <input type="number" id="billCostPrice" value="0" min="0" placeholder="For P&L tracking">
+                                    </div>
+                                </div>
+
+                                <h4 class="section-label">Items</h4>
+                                <div id="billItems">
+                                    <div class="item-row" data-index="0">
+                                        <div class="input-group item-source">
+                                            <label>Source</label>
+                                            <select class="item-source-select" onchange="toggleItemSource(this)">
+                                                <option value="stock">From Stock</option>
+                                                <option value="manual">Manual Entry</option>
+                                            </select>
+                                        </div>
+                                        <div class="input-group item-desc stock-field">
+                                            <label>Select Item</label>
+                                            <select class="item-select" onchange="fillItemPrice(this)">
+                                                <option value="">Choose item...</option>
+                                            </select>
+                                        </div>
+                                        <div class="input-group item-manual-desc manual-field" style="display:none">
+                                            <label>Item Name</label>
+                                            <input type="text" class="item-manual-name" placeholder="Type item name">
+                                        </div>
+                                        <div class="input-group item-qty">
+                                            <label>Qty</label>
+                                            <input type="number" class="qty" value="1" min="1" oninput="calcLineTotal(this)">
+                                        </div>
+                                        <div class="input-group item-price">
+                                            <label>Price (₹)</label>
+                                            <input type="number" class="price" value="0" min="0" oninput="calcLineTotal(this)">
+                                        </div>
+                                        <div class="input-group item-total">
+                                            <label>Total</label>
+                                            <span class="line-total">₹0</span>
+                                        </div>
+                                        <button type="button" class="btn-remove-item" onclick="removeItem(this)" title="Remove">×</button>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-add-item" id="btnAddItem">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Item
+                                </button>
+
+                                <div class="bill-summary">
+                                    <div class="summary-row">
+                                        <span>Subtotal</span><span id="subtotal">₹0</span>
+                                    </div>
+                                    <div class="summary-row">
+                                        <label for="discountInput">Discount (₹)</label>
+                                        <input type="number" id="discountInput" value="0" min="0" oninput="updateBillTotal()">
+                                    </div>
+                                    <div class="summary-row total-row">
+                                        <span>Grand Total</span><span id="grandTotal">₹0</span>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="input-group">
+                                        <label for="paymentStatus">Payment Status</label>
+                                        <select id="paymentStatus"><option value="paid">Paid</option><option value="partial">Partial</option><option value="unpaid">Unpaid</option></select>
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="paymentMethod">Payment Method</label>
+                                        <select id="paymentMethod"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank">Bank Transfer</option></select>
+                                    </div>
+                                </div>
+                                <div class="input-group">
+                                    <label for="billNotes">Notes</label>
+                                    <textarea id="billNotes" rows="2" placeholder="Optional notes..."></textarea>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn-primary" id="btnSaveBill">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save Bill
+                                    </button>
+                                    <button type="button" class="btn-secondary" id="btnSaveAndPrint">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Save &amp; Print
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══════ ALL BILLS ══════ -->
+                <section id="pageBills" class="page">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>All Bills</h3>
+                            <div class="filter-group">
+                                <input type="text" id="billSearch" placeholder="Search bills..." class="search-input">
+                                <select id="billShopFilter" class="filter-select owner-filter"><option value="all">All Shops</option></select>
+                                <select id="billStatusFilter" class="filter-select"><option value="all">All Status</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="unpaid">Unpaid</option></select>
+                            </div>
+                        </div>
+                        <div class="card-body"><div id="allBillsList" class="table-wrapper"><p class="empty-state">No bills found.</p></div></div>
+                    </div>
+                </section>
+
+                <!-- ══════ CUSTOMERS ══════ -->
+                <section id="pageCustomers" class="page">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Customers</h3>
+                            <div class="filter-group">
+                                <select id="customerTypeFilter" class="filter-select"><option value="all">All Types</option><option value="walkin">Walk-in</option><option value="vehicle">Vehicle</option><option value="spare">Spare</option></select>
+                                <button class="btn-primary btn-sm" id="btnAddCustomer">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Customer
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body"><div id="customersList" class="table-wrapper"><p class="empty-state">No customers yet.</p></div></div>
+                    </div>
+                </section>
+
+                <!-- ══════ INVENTORY (Owner only) ══════ -->
+                <section id="pageInventory" class="page">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Inventory</h3>
+                            <button class="btn-primary btn-sm" id="btnAddProduct">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Product
+                            </button>
+                        </div>
+                        <div class="card-body"><div id="inventoryList" class="table-wrapper"><p class="empty-state">No products.</p></div></div>
+                    </div>
+                </section>
+
+                <!-- ══════ EXPENSES ══════ -->
+                <section id="pageExpenses" class="page">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Shop Expenses</h3>
+                            <div class="filter-group">
+                                <input type="month" id="expenseMonth" class="filter-select">
+                                <button class="btn-primary btn-sm" id="btnAddExpense">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Expense
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="expense-summary-bar" id="expenseSummaryBar"></div>
+                            <div id="expensesList" class="table-wrapper"><p class="empty-state">No expenses recorded.</p></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ══════ REVENUE & P/L (Owner only) ══════ -->
+                <section id="pageRevenue" class="page">
+                    <div class="revenue-controls">
+                        <div class="tab-group">
+                            <button class="tab-btn active" data-rev="daily" onclick="switchRevenueTab('daily')">Daily</button>
+                            <button class="tab-btn" data-rev="monthly" onclick="switchRevenueTab('monthly')">Monthly</button>
+                        </div>
+                        <div class="filter-group">
+                            <select id="revenueShopFilter" class="filter-select" onchange="refreshRevenuePage()"><option value="all">All Shops</option></select>
+                            <input type="month" id="revenueMonth" class="filter-select" onchange="refreshRevenuePage()">
+                            <button class="btn-primary btn-sm" id="btnGenerateReport" onclick="generateDailyReport(true)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Download Report
+                            </button>
+                            <button class="btn-sm" style="padding:6px 14px;background:rgba(37,211,102,.1);border:1px solid rgba(37,211,102,.25);border-radius:6px;color:#25d366;font-family:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px" onclick="sendReportWhatsApp()">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                    <div class="stats-grid" id="revenueSummary"></div>
+                    <!-- Per-Shop Breakdown -->
+                    <div class="card" style="margin-bottom:20px" id="shopBreakdownCard">
+                        <div class="card-header"><h3>Shop-wise Summary</h3></div>
+                        <div class="card-body"><div id="shopBreakdownTable" class="table-wrapper"></div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><h3 id="revenueTableTitle">Daily Breakdown</h3></div>
+                        <div class="card-body"><div id="revenueTable" class="table-wrapper"></div></div>
+                    </div>
+                </section>
+
+                <!-- ══════ SETTINGS (Owner only) ══════ -->
+                <section id="pageSettings" class="page">
+                    <!-- Shops -->
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-header"><h3>Shops</h3><button class="btn-primary btn-sm" id="btnAddShop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Shop</button></div>
+                        <div class="card-body"><div id="shopsList" class="table-wrapper"></div></div>
+                    </div>
+                    <!-- Staff -->
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-header"><h3>Staff Members</h3><button class="btn-primary btn-sm" id="btnAddStaff"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg> Add Staff</button></div>
+                        <div class="card-body"><div id="staffList" class="table-wrapper"></div></div>
+                    </div>
+                    <!-- Owner Password -->
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-header"><h3>Owner Password</h3></div>
+                        <div class="card-body">
+                            <form id="ownerPwForm" autocomplete="off" class="inline-form">
+                                <div class="input-group"><label for="ownerNewPw">New Password</label><input type="password" id="ownerNewPw" placeholder="New owner password"></div>
+                                <button type="submit" class="btn-primary">Update</button>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- Business Info + WhatsApp + Daily Report -->
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-header"><h3>Business Info & Daily Report</h3></div>
+                        <div class="card-body">
+                            <form id="bizForm" autocomplete="off">
+                                <div class="form-row"><div class="input-group"><label for="bizName">Business Name</label><input type="text" id="bizName" value="VoltRide E-Bikes"></div><div class="input-group"><label for="bizPhone">Phone</label><input type="text" id="bizPhone" placeholder="+91 XXXXX XXXXX"></div></div>
+                                <div class="input-group"><label for="bizAddress">Address</label><textarea id="bizAddress" rows="2" placeholder="Shop address"></textarea></div>
+                                <h4 class="section-label">Daily Report & WhatsApp</h4>
+                                <div class="form-row"><div class="input-group"><label for="ownerWhatsApp">Owner WhatsApp Number</label><input type="tel" id="ownerWhatsApp" placeholder="919876543210 (with country code)"></div><div class="input-group"><label for="reportTime">Auto Report Time</label><input type="time" id="reportTime" value="23:00"></div></div>
+                                <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">📋 A PDF report with all daily details will be auto-downloaded at the set time, and a WhatsApp message will be prepared for easy sharing.</p>
+                                <button type="submit" class="btn-primary">Save Business Info</button>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- Data -->
+                    <div class="card">
+                        <div class="card-header"><h3>Data Management</h3></div>
+                        <div class="card-body data-actions">
+                            <button class="btn-secondary" id="btnExportData"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export (JSON)</button>
+                            <button class="btn-danger" id="btnClearData"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg> Clear All Data</button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay" hidden>
+        <div class="modal" id="modal">
+            <div class="modal-header"><h3 id="modalTitle">Modal</h3><button class="modal-close" id="modalClose">×</button></div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- PRINT -->
+    <div id="printArea" class="print-area"></div>
+
+    <!-- TOAST -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="firebase-config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
